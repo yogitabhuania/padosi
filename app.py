@@ -18,7 +18,7 @@ from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse, PlainTextResponse, RedirectResponse
 from pydantic import BaseModel
 
-from padosi import db, matcher, pricing
+from padosi import db, helpdesk, matcher, pricing
 
 STORE_NAME = os.environ.get("STORE_NAME", "Padosi Kirana")
 MAX_IMAGE_BYTES = 3_500_000  # Vercel caps request bodies at 4.5 MB; base64 adds a third
@@ -102,6 +102,7 @@ def health():
         "ai_key_from": matcher.ai_key_source(),
         "storage": db.storage_info(),
         "commit": os.environ.get("VERCEL_GIT_COMMIT_SHA", "")[:7] or None,
+        "help_chat": helpdesk.configured(),
     }
 
 
@@ -253,6 +254,19 @@ def stats():
         "avg_padosi_seconds_paired": round(sum(o["seconds_to_approve"] for o in paired) / len(paired), 1) if paired else None,
         "lines_flagged_on_arrival": sum(o["flagged_count"] for o in orders if o["status"] == "draft"),
     }
+
+
+class HelpChat(BaseModel):
+    messages: List[dict]
+
+
+@app.post("/api/help")
+def help_chat(body: HelpChat):
+    """Answer a question about PADOSI from the files uploaded to the Pinecone Assistant."""
+    try:
+        return helpdesk.ask(body.messages)
+    except helpdesk.HelpError as e:
+        raise HTTPException(e.status, str(e))
 
 
 @app.get("/api/catalogue")

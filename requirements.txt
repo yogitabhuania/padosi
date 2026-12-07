@@ -3,3 +3,4 @@ anthropic>=0.125
 psycopg[binary]>=3.2
 google-genai>=1.47
 httpx>=0.27
+pinecone>=10.3

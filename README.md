@@ -41,6 +41,7 @@ Whether owners feel this pain is still an open question. See [research/owner-int
 - **Backend:** Python + FastAPI (`app.py`), deployed as a Vercel Python function
 - **Database:** Postgres when `DATABASE_URL` is set (e.g. Neon via the Vercel Marketplace), SQLite file otherwise
 - **AI:** Gemini (`gemini-3.8-flash`, via `GEMINI_API_KEY`) Gemini through OpenRouter (`google/gemini-3.8-flash`, via `OPENROUTER_API_KEY`), or Claude (`claude-opus-5-5`, via `ANTHROPIC_API_KEY`), all with structured JSON output. Checked in the order Claude, Gemini, OpenRouter.
+- **Help chat:** an *Ask PADOSI* button on the landing page and the order desk (`public/help.js`). Questions go to `/api/help`, which asks the Pinecone Assistant `prats` (`padosi/helpdesk.py`, via `PINECONE_API_KEY`). It answers only from the files uploaded to that assistant.
 - **Frontend:** plain HTML/CSS/JS in `public/`, no build step
 
 n8n from the scope doc is replaced by the API route in `app.py`, which does the same job (receive list → call Claude → run the pricing script → flag low-confidence lines) with one fewer service to host.
@@ -77,6 +78,7 @@ Without a database, the deployed app still works but stores data in `/tmp`, whic
 | POST | `/api/orders/{id}/manual` | Field test: save how long the same order took by hand |
 | POST | `/api/catalogue/extract` | Claude reads a bill or price list (text or photo) into draft rows |
 | POST | `/api/catalogue/import` | Save reviewed rows: update existing items, add new ones |
+| POST | `/api/help` | `{messages: [{role, content}]}` → `{answer, sources}` from the Pinecone Assistant |
 | GET | `/api/orders`, `/api/stats` | Order list, timing and value stats |
 | GET/POST/PATCH | `/api/catalogue…` | List, upload CSV, reset to sample, edit price/stock |
 
